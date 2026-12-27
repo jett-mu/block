@@ -71,7 +71,7 @@ if ! dscl . -read /Users/$ACCOUNT >/dev/null 2>&1; then
   run dscl . -create /Users/$ACCOUNT IsHidden 1
 fi
 
-# --- Files. A reinstall keeps the settings, allowlist and secret. ---
+# --- Files. A reinstall keeps the settings, site lists and secret. ---
 for name in helper service; do
   if launchctl print system/com.webfilter.$name >/dev/null 2>&1; then
     run launchctl bootout system/com.webfilter.$name
@@ -87,7 +87,9 @@ run install -d -o root -g wheel -m 755 $ROOT/app $ROOT/app/webfilter
 run install -o root -g wheel -m 644 main.py $ROOT/app/
 run install -o root -g wheel -m 644 webfilter/*.py webfilter/page.html $ROOT/app/webfilter/
 run install -o root -g wheel -m 755 webfilter.sh $ROOT/bin/webfilter
-[ -e $ROOT/etc/allowlist.txt ] || run install -o root -g wheel -m 644 allowlist.txt $ROOT/etc/
+for list in allowlist.txt blocklist.txt; do
+  [ -e $ROOT/etc/$list ] || run install -o root -g wheel -m 644 $list $ROOT/etc/
+done
 run "$PYTHON" -I -m venv $ROOT/venv
 run $ROOT/venv/bin/python -I -m pip install --quiet --disable-pip-version-check --no-cache-dir \
   --no-index --no-deps --require-hashes --find-links vendor -r vendor/requirements.txt

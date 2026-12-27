@@ -1,7 +1,11 @@
-# Sites that load while the filter is locked. One entry per line.
+# Sites that always load, even while the filter is locked. One entry per line.
+#
+# In "blocklist" mode (the default), these are exceptions to blocklist.txt.
+# In "allowlist" mode, ONLY these sites load. The mode is set in config.json.
 #
 #   classroom.google.com   that exact site only
 #   *.gstatic.com          every subdomain of gstatic.com, but not gstatic.com itself
+#   .example.org           example.org and every subdomain
 #   203.0.113.10           one exact IP address
 #
 # Changes take effect within a few seconds. Lines starting with # are ignored.
@@ -17,6 +21,9 @@ accounts.google.com
 # *.googleusercontent.com
 # apis.google.com
 # fonts.googleapis.com
+
+# Minecraft Education, if the school uses it:
+# education.minecraft.net
 
 # macOS updates and app checks:
 # *.apple.com

@@ -1,0 +1,235 @@
+# Sites that are blocked while the filter is locked. One entry per line.
+#
+#   .roblox.com     roblox.com and everything under it (usually what you want)
+#   *.roblox.com    everything under roblox.com, but not roblox.com itself
+#   roblox.com      that exact name only
+#
+# A site that is also in allowlist.txt stays allowed.
+# Changes take effect within a few seconds. Lines starting with # are ignored.
+
+# --- Roblox
+.roblox.com
+.rbxcdn.com
+.rbx.com
+.rblx.com
+.robloxlabs.com
+
+# --- Minecraft (Minecraft Education can be allowed in allowlist.txt)
+.minecraft.net
+.mojang.com
+.minecraftservices.com
+.minecraft-services.net
+.curseforge.com
+.modrinth.com
+.aternos.org
+.hypixel.net
+.eaglercraft.com
+.tlauncher.org
+
+# --- Instagram, Facebook, Threads
+.instagram.com
+.cdninstagram.com
+.ig.me
+.facebook.com
+.facebook.net
+.fbcdn.net
+.fb.com
+.fb.me
+.messenger.com
+.threads.net
+.threads.com
+
+# --- TikTok
+.tiktok.com
+.tiktokv.com
+.tiktokv.us
+.tiktokcdn.com
+.tiktokcdn-us.com
+.tiktokw.us
+.ttwstatic.com
+.byteoversea.com
+.ibytedtos.com
+.musical.ly
+.capcut.com
+.lemon8-app.com
+
+# --- Reddit
+.reddit.com
+.redd.it
+.redditmedia.com
+.redditstatic.com
+
+# --- Other social media and chat
+.twitter.com
+.x.com
+.twimg.com
+.t.co
+.snapchat.com
+.sc-cdn.net
+.discord.com
+.discord.gg
+.discordapp.com
+.discordapp.net
+.discord.media
+.pinterest.com
+.pinimg.com
+.tumblr.com
+.bsky.app
+.bsky.social
+.mastodon.social
+.bereal.com
+.vk.com
+.weibo.com
+.9gag.com
+.4chan.org
+.4cdn.org
+.quora.com
+.omegle.com
+.ome.tv
+.telegram.org
+.t.me
+.web.telegram.org
+
+# --- Game stores and services
+.steampowered.com
+.steamcommunity.com
+.steamstatic.com
+.steamcontent.com
+.epicgames.com
+.epicgames.dev
+.fortnite.com
+.unrealengine.com
+.ea.com
+.origin.com
+.ubisoft.com
+.ubi.com
+.battle.net
+.blizzard.com
+.riotgames.com
+.leagueoflegends.com
+.playvalorant.com
+.xbox.com
+.xboxlive.com
+.playstation.com
+.playstation.net
+.nintendo.com
+.rockstargames.com
+.gog.com
+.itch.io
+.itch.zone
+.hoyoverse.com
+.genshinimpact.com
+.supercell.com
+.brawlstars.com
+.clashroyale.com
+.chess.com
+.lichess.org
+.geforcenow.com
+.now.gg
+.bluestacks.com
+
+# --- Browser games
+.poki.com
+.poki-cdn.com
+.crazygames.com
+.coolmathgames.com
+.miniclip.com
+.y8.com
+.friv.com
+.kongregate.com
+.armorgames.com
+.addictinggames.com
+.newgrounds.com
+.agame.com
+.silvergames.com
+.gamejolt.com
+.gamepix.com
+.kizi.com
+.iogames.space
+.slither.io
+.agar.io
+.krunker.io
+.shellshock.io
+.1v1.lol
+.surviv.io
+.paper-io.com
+.diep.io
+.skribbl.io
+.gartic.io
+.bloxd.io
+.smashkarts.io
+.retrobowl.com
+.neal.fun
+.pogo.com
+.unblockedgames.com
+.unblocked-games.com
+
+# --- Streaming and entertainment
+.twitch.tv
+.ttvnw.net
+.jtvnw.net
+.kick.com
+.netflix.com
+.nflxvideo.net
+.nflxext.com
+.hulu.com
+.disneyplus.com
+.max.com
+.hbomax.com
+.primevideo.com
+.paramountplus.com
+.peacocktv.com
+.crunchyroll.com
+.dailymotion.com
+.rumble.com
+.bilibili.com
+
+# --- Adult sites (only the largest; see the README for a better way)
+.pornhub.com
+.phncdn.com
+.xvideos.com
+.xnxx.com
+.xhamster.com
+.redtube.com
+.youporn.com
+.spankbang.com
+.chaturbate.com
+.stripchat.com
+.onlyfans.com
+.rule34.xxx
+.e621.net
+
+# --- VPNs and web proxies, which would get around this list
+.translate.goog
+.croxyproxy.com
+.croxyproxy.net
+.croxyproxy.rocks
+.proxysite.com
+.hide.me
+.hidemyass.com
+.kproxy.com
+.4everproxy.com
+.blockaway.net
+.proxyium.com
+.plainproxies.com
+.nordvpn.com
+.expressvpn.com
+.protonvpn.com
+.surfshark.com
+.windscribe.com
+.tunnelbear.com
+.hotspotshield.com
+.cyberghostvpn.com
+.privateinternetaccess.com
+.mullvad.net
+.urban-vpn.com
+.hola.org
+.psiphon.ca
+.torproject.org
+
+# --- Not blocked, because schools often use them. Remove the # to block one.
+# .youtube.com
+# .googlevideo.com
+# .whatsapp.com
+# .whatsapp.net
+# .spotify.com

@@ -14,7 +14,7 @@ _HOP = {"connection", "proxy-connection", "keep-alive", "proxy-authorization",
 
 BLOCKED_PAGE = """<!doctype html><meta charset="utf-8"><title>Site blocked</title>
 <body style="font:17px system-ui;max-width:32em;margin:15vh auto;padding:0 1em">
-<h1>This site is blocked</h1><p>It isn't on the allowed list.</p>
+<h1>This site is blocked</h1><p>It isn't allowed right now.</p>
 <p><a href="http://127.0.0.1:8081/">Enter an unlock code</a></p>"""
 
 
@@ -31,8 +31,8 @@ def split_host_port(value, default=None):
 
 
 class Proxy:
-    def __init__(self, get_allowlist, is_unlocked, log_refused):
-        self.get_allowlist = get_allowlist
+    def __init__(self, rules, is_unlocked, log_refused):
+        self.rules = rules
         self.is_unlocked = is_unlocked
         self.log_refused = log_refused
         self.connections = {}  # task -> (host, port)
@@ -40,7 +40,7 @@ class Proxy:
     def permitted(self, host, port):
         if self.is_unlocked():
             return True
-        return port in LOCKED_PORTS and self.get_allowlist().allows(host)
+        return port in LOCKED_PORTS and self.rules.allows(host)
 
     def close_forbidden(self):
         """Drop every open connection the current rules would refuse."""

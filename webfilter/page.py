@@ -13,9 +13,12 @@ SECURITY = ("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inli
 
 
 class Page:
-    def __init__(self, unlocker, default_minutes, on_unlock=lambda: None, port=8081):
+    def __init__(self, unlocker, default_minutes, on_unlock=lambda: None, port=8081,
+                 mode="allowlist"):
         self.unlocker, self.default_minutes = unlocker, default_minutes
         self.on_unlock, self.port = on_unlock, port
+        self.locked_text = ("Games and social sites are blocked" if mode == "blocklist"
+                            else "Only allowed sites will load")
         with open(os.path.join(os.path.dirname(__file__), "page.html"), encoding="utf-8") as handle:
             self.html = handle.read()
 
@@ -26,6 +29,7 @@ class Page:
 
     def status(self):
         return {"remaining": round(self.unlocker.remaining(), 1),
+                "locked_text": self.locked_text,
                 "default_minutes": self.default_minutes,
                 "max_text": describe_minutes(self.unlocker.max_minutes)}
 

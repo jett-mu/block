@@ -5,6 +5,7 @@ import os
 ROOT = "/Library/WebFilter"
 CONFIG = ROOT + "/etc/config.json"
 ALLOWLIST = ROOT + "/etc/allowlist.txt"
+BLOCKLIST = ROOT + "/etc/blocklist.txt"
 SECRET = ROOT + "/secret/secret.json"
 STATE = ROOT + "/state/state.json"
 REFUSED_LOG = ROOT + "/logs/refused.log"
@@ -12,12 +13,16 @@ SOCKET = ROOT + "/run/helper.sock"
 PROXY_BACKUP = ROOT + "/backup/proxy.json"
 PF_TOKEN = ROOT + "/backup/pf-token"
 
-DEFAULTS = {"default_unlock_minutes": 60, "max_unlock_minutes": 240, "filtered_uid": None}
+MODES = ("blocklist", "allowlist")
+DEFAULTS = {"mode": "blocklist", "default_unlock_minutes": 60, "max_unlock_minutes": 240,
+            "filtered_uid": None}
 
 
 def load_config(path=CONFIG):
     with open(path, encoding="utf-8") as handle:
         config = dict(DEFAULTS, **json.load(handle))
+    if config["mode"] not in MODES:
+        raise ValueError('mode must be "blocklist" or "allowlist"')
     for key in ("default_unlock_minutes", "max_unlock_minutes"):
         if type(config[key]) is not int or not 1 <= config[key] <= 1440:
             raise ValueError("%s must be a whole number from 1 to 1440" % key)

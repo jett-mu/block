@@ -6,7 +6,7 @@ import sys
 import time
 
 from . import files
-from .allowlist import AllowlistFile
+from .allowlist import ListFile, Rules
 from .page import Page
 from .proxy import Proxy
 from .unlock import Unlocker
@@ -80,11 +80,11 @@ class HelperLink:
 async def serve():
     config = files.load_config()
     unlocker = Unlocker(files.SECRET, files.STATE, config["max_unlock_minutes"], log)
-    allowlist = AllowlistFile(files.ALLOWLIST, log)
-    proxy = Proxy(allowlist.get, unlocker.is_unlocked, RefusedLog(files.REFUSED_LOG))
+    rules = Rules(config["mode"], ListFile(files.ALLOWLIST, log), ListFile(files.BLOCKLIST, log))
+    proxy = Proxy(rules, unlocker.is_unlocked, RefusedLog(files.REFUSED_LOG))
     link = HelperLink(files.SOCKET)
     wake = asyncio.Event()
-    page = Page(unlocker, config["default_unlock_minutes"], wake.set)
+    page = Page(unlocker, config["default_unlock_minutes"], wake.set, mode=config["mode"])
     # Error details could name an allowed site, so log only the type.
     asyncio.get_running_loop().set_exception_handler(
         lambda loop, context: log("internal error: " + type(context.get("exception")).__name__))

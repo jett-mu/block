@@ -4,7 +4,9 @@ The firewall, startup and install steps could not be tested before now. Restart 
 
 ## Locked
 - [ ] `classroom.google.com` loads and sign-in works.
-- [ ] `example.com` doesn't load in Safari, or in any other installed browser.
+- [ ] `wikipedia.org` loads.
+- [ ] `roblox.com`, `instagram.com`, `tiktok.com`, `reddit.com` and `minecraft.net` don't load in Safari, or in any other installed browser.
+- [ ] If the Roblox or Minecraft apps are installed, they can't get online.
 - [ ] In Terminal, each of these fails:
   - `curl -m 5 --noproxy '*' https://example.com`
   - `curl -m 5 --noproxy '*' https://classroom.google.com` (the only way out is the proxy)
@@ -12,12 +14,12 @@ The firewall, startup and install steps could not be tested before now. Restart 
 - [ ] Each of these says "Permission denied":
   - `cat /Library/WebFilter/secret/secret.json`
   - `cat /Library/WebFilter/logs/refused.log`
-  - `echo x >> /Library/WebFilter/etc/allowlist.txt`
+  - `echo x >> /Library/WebFilter/etc/blocklist.txt`
   - `touch /Library/WebFilter/app/x /Library/WebFilter/venv/x`
 - [ ] System Settings > Network > Wi-Fi > Details > Proxies asks for an admin password before changing anything.
 
 ## Unlocking
-- [ ] Unlock **for** 2 minutes. `example.com` loads, and `curl -m 5 --noproxy '*' https://example.com` works.
+- [ ] Unlock **for** 2 minutes. `reddit.com` loads, and `curl -m 5 --noproxy '*' https://example.com` works.
 - [ ] Before it ends, start this, and check that it is **cut off** when the unlock ends:
   `curl --noproxy '*' --limit-rate 10k -o /dev/null https://nodejs.org/dist/v20.0.0/node-v20.0.0.pkg`
 - [ ] The same code is refused a second time.

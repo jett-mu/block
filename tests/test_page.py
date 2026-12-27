@@ -49,7 +49,8 @@ class PageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"Unlock code", body)
         self.assertEqual(json.loads((await self.ask("GET", "/status"))[1]),
-                         {"remaining": 0, "default_minutes": 60, "max_text": "4 hours"})
+                         {"remaining": 0, "default_minutes": 60, "max_text": "4 hours",
+                          "locked_text": "Only allowed sites will load"})
 
     async def test_unlock_for_and_until(self):
         status, body = await self.ask("POST", "/unlock", {"code": "123456", "minutes": 90})

@@ -52,10 +52,10 @@ small { opacity: .75; }
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let endsAt = 0, first = true;
+let lockedText = "", endsAt = 0, first = true;
 function draw() {
   const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-  const state = left ? "All sites are unlocked" : "Only allowed sites will load";
+  const state = left ? "All sites are unlocked" : lockedText;
   if ($("state").textContent !== state) $("state").textContent = state;
   if (!left) { $("detail").textContent = "Enter a code to unlock everything for a while."; return; }
   const h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = String(left % 60).padStart(2, "0");
@@ -63,6 +63,7 @@ function draw() {
   $("detail").textContent = (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + s + " left, until " + clock;
 }
 function apply(data) {
+  lockedText = data.locked_text;
   endsAt = data.remaining > 0 ? Date.now() + data.remaining * 1000 : 0;
   $("limit").textContent = "Longest unlock: " + data.max_text;
   if (first) { $("amount").value = data.default_minutes; first = false; }

@@ -13,7 +13,7 @@ run() { if [ $DRY = 1 ]; then printf '+'; printf ' %q' "$@"; echo; else "$@"; fi
 
 [ $DRY = 1 ] || [ "$(id -u)" = 0 ] || { echo "Run this with sudo."; exit 1; }
 if [ $DRY = 0 ]; then
-  read -r -p "Remove the web filter, its secret, allowlist and logs? Type yes: " answer
+  read -r -p "Remove the web filter, its secret, site lists and logs? Type yes: " answer
   [ "$answer" = yes ] || { echo "Nothing was changed."; exit 1; }
 fi
 trap 'echo "Uninstall stopped at the problem above. It is safe to run it again." >&2' ERR

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 USAGE = """usage: webfilter setup [--reset]   create the authenticator secret (sudo)
-       webfilter check             check the allowlist and settings"""
+       webfilter check             check the site lists and settings"""
 
 
 def main(args):

@@ -8,7 +8,7 @@ import sys
 import time
 
 from . import files, totp
-from .allowlist import AllowlistFile
+from .allowlist import ListFile
 
 
 def require_root():
@@ -65,7 +65,7 @@ def configure(uid):
     require_root()
     try:
         with open(files.CONFIG, encoding="utf-8") as handle:
-            config = json.load(handle)
+            config = dict(files.DEFAULTS, **json.load(handle))
     except FileNotFoundError:
         config = dict(files.DEFAULTS)
     config["filtered_uid"] = uid
@@ -74,13 +74,15 @@ def configure(uid):
 
 def check():
     errors = []
-    allowed = AllowlistFile(files.ALLOWLIST, errors.append).get()
+    allowed = ListFile(files.ALLOWLIST, errors.append).get()
+    blocked = ListFile(files.BLOCKLIST, errors.append).get()
     try:
-        files.load_config()
+        print("mode: " + files.load_config()["mode"])
     except (OSError, ValueError) as error:
         errors.append("config.json: %s" % error)
     for entry in sorted(allowed.exact) + sorted("*." + w for w in allowed.wildcards):
         print("allowed: " + entry)
+    print("blocked sites: %d" % len(blocked.exact | blocked.wildcards))
     for error in errors:
         print("PROBLEM: " + error)
     raise SystemExit(1 if errors else 0)

@@ -1,11 +1,14 @@
 # Web filter for a child's Mac
 
-Only sites on the allowlist load. A 6-digit code from the parent's authenticator app unlocks everything for a chosen time. Everything runs on the laptop. Only an admin can change it.
+Games, social media and other listed sites are blocked. A 6-digit code from the parent's authenticator app unlocks everything for a chosen time. Everything runs on the laptop. Only an admin can change it.
 
 | | Locked (default) | Unlocked |
 |---|---|---|
-| Allowlisted sites | Load, on ports 80 and 443 | Load |
-| Everything else | Blocked on every port for the child's account | Works, including games and video calls |
+| Sites on the blocklist | Blocked | Load |
+| Other websites | Load, on ports 80 and 443 | Load |
+| Apps that don't use the web proxy, such as most games and some video calls | Blocked for the child's account | Work |
+
+There is also a stricter mode where only allowlisted sites load. See [Strict mode](#strict-mode).
 
 The unlock ends at the chosen time, or when the Mac restarts.
 
@@ -26,7 +29,7 @@ Log in as the admin, copy this folder to that account, and open Terminal in it. 
 
 It shows the QR code and recovery code **once**. The parent should do this part with nobody watching. Then restart and work through [CHECKLIST.md](CHECKLIST.md).
 
-Running the installer again updates the code and keeps the allowlist, settings and secret.
+Running the installer again updates the code and keeps the site lists, settings and secret.
 
 ## Unlocking
 
@@ -47,15 +50,28 @@ Open <http://127.0.0.1:8081>, type the code, and choose **for** (minutes or hour
 
 ## Adding sites
 
-See what was refused, then edit the list:
+To block a site, add it to the blocklist. To keep a site open even if the blocklist covers it, add it to the allowlist.
 
     sudo cat /Library/WebFilter/logs/refused.log
+    sudo nano /Library/WebFilter/etc/blocklist.txt
     sudo nano /Library/WebFilter/etc/allowlist.txt
     /Library/WebFilter/bin/webfilter check
 
-Changes apply within seconds. `site.org` allows only that exact name. `*.site.org` allows its subdomains but not `site.org` itself. An exact IP address also works.
+The first command shows what was refused. Changes apply within seconds. In both files:
 
-Classroom attachments usually need more Google sites. The likely ones are in the file with a `#` in front; remove the `#` to allow them. So are Apple's update servers.
+- `.site.org` means `site.org` and everything under it.
+- `site.org` means only that exact name.
+- `*.site.org` means everything under it, but not `site.org` itself.
+
+YouTube, WhatsApp and Spotify are in the blocklist but switched off with a `#`, because schools often use them. Remove the `#` to block one. Addresses typed as bare IP numbers are refused unless they are on the allowlist.
+
+A blocklist can't cover every game or non-educational site. For adult sites, also set the Mac's DNS servers to a family filter such as Cloudflare's `1.1.1.3` and `1.0.0.3`, in System Settings > Network > Wi-Fi > Details > DNS. That filter stays on during an unlock.
+
+## Strict mode
+
+To allow **only** the sites in `allowlist.txt`, run `sudo nano /Library/WebFilter/etc/config.json`, change `"mode": "blocklist"` to `"mode": "allowlist"`, and restart the Mac.
+
+In this mode, Classroom attachments usually need more Google sites. The likely ones are in the allowlist with a `#` in front, and so are Apple's update servers.
 
 The filter's proxy applies to **every account** on the Mac, including the parent's. The firewall rule applies only to the child's account.
 
@@ -63,15 +79,16 @@ The filter's proxy applies to **every account** on the Mac, including the parent
 
     sudo ./uninstall.sh
 
-This removes the filter, its account, secret, allowlist and logs, and restores the original proxy settings. If an original proxy needed a password, enter that again by hand.
+This removes the filter, its account, secret, site lists and logs, and restores the original proxy settings. If an original proxy needed a password, enter that again by hand.
 
 ## Known ways around it
 
+- **Sites that aren't on the blocklist.** New games, copies of games on other addresses, and less common VPN or proxy sites will load until someone adds them. Check browser history now and then; strict mode closes this gap.
 - **Another device, or a phone hotspot with another device.** The filter covers only this Mac. A hotspot used *by* this Mac is still filtered.
 - **Starting from a USB drive, Recovery or Safe Mode.** Safe Mode doesn't start the filter: normal browsers fail because the proxy is missing, but an app that ignores the proxy would work. Apple silicon Macs with FileVault ask for a password for most of this. On an Intel Mac, set a firmware password.
 - **The admin password.** Anyone who has it can remove everything.
 - **Another account.** The firewall rule covers one account. Don't create other accounts for the child.
-- **Allowed sites.** Anything on an allowed site gets through, such as videos in Google Drive.
+- **Allowed sites.** Anything on an allowed site gets through, such as videos or games shared in Google Drive or Google Sites.
 - **Disguised connections.** The filter trusts the site name an app asks for and doesn't decrypt. Special software could ask for an allowed Google name and then reach another Google service on the same servers.
 - **DNS and ping.** Name lookups go through macOS itself, and ping isn't blocked. Special tunnelling software could carry slow traffic through them.
 - **Downloads made while unlocked** stay on the Mac.

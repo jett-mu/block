@@ -3,32 +3,32 @@ import os
 import tempfile
 import unittest
 
-from webfilter.allowlist import Allowlist, AllowlistFile
+from webfilter.allowlist import ListFile, Rules, SiteList
 from webfilter.proxy import Proxy
 
 
 class AllowlistTests(unittest.TestCase):
     def setUp(self):
-        self.a = Allowlist.parse("classroom.google.com\n*.gstatic.com # note\n203.0.113.9\n")
+        self.a = SiteList.parse("classroom.google.com\n*.gstatic.com # note\n203.0.113.9\n")
 
     def test_exact_and_wildcard(self):
         for host in ("classroom.google.com", "CLASSROOM.google.com.", "ssl.gstatic.com",
                      "a.b.gstatic.com", "203.0.113.9"):
-            self.assertTrue(self.a.allows(host), host)
+            self.assertTrue(self.a.matches(host), host)
         for host in ("google.com", "x.classroom.google.com", "gstatic.com", "evilgstatic.com",
                      "gstatic.com.evil.com", "classroom.google.com.evil.com", "203.0.113.90",
                      "", "a..gstatic.com", "evil.com/.gstatic.com", "evil.com@a.gstatic.com"):
-            self.assertFalse(self.a.allows(host), host)
+            self.assertFalse(self.a.matches(host), host)
 
     def test_bad_entries_are_reported_and_ignored(self):
-        a = Allowlist.parse("*\n*.com\nfoo.*.com\nhttps://x.com/\ngood.org")
+        a = SiteList.parse("*\n*.com\nfoo.*.com\nhttps://x.com/\ngood.org")
         self.assertEqual(len(a.errors), 4)
         self.assertEqual(a.exact, {"good.org"})
-        self.assertFalse(a.allows("x.com"))
+        self.assertFalse(a.matches("x.com"))
 
     def test_shipped_file(self):
         path = os.path.join(os.path.dirname(__file__), "..", "allowlist.txt")
-        a = AllowlistFile(path).get()
+        a = ListFile(path).get()
         self.assertEqual(a.errors, [])
         self.assertEqual(a.exact, {"classroom.google.com", "accounts.google.com"})
         self.assertEqual(a.wildcards, {"gstatic.com"})
@@ -38,17 +38,62 @@ class AllowlistTests(unittest.TestCase):
             path = os.path.join(d, "a.txt")
             with open(path, "w") as f:
                 f.write("one.org\n")
-            source = AllowlistFile(path)
-            self.assertTrue(source.get().allows("one.org"))
+            source = ListFile(path)
+            self.assertTrue(source.get().matches("one.org"))
             with open(path, "w") as f:
                 f.write("two.example.org\n")
-            self.assertFalse(source.get().allows("one.org"))
-            self.assertTrue(source.get().allows("two.example.org"))
+            self.assertFalse(source.get().matches("one.org"))
+            self.assertTrue(source.get().matches("two.example.org"))
             os.unlink(path)
-            self.assertFalse(source.get().allows("two.example.org"))
+            self.assertFalse(source.get().matches("two.example.org"))
+
+
+class BlocklistTests(unittest.TestCase):
+    def rules(self, mode="blocklist", allow="allowlist.txt", block="blocklist.txt"):
+        root = os.path.join(os.path.dirname(__file__), "..")
+        return Rules(mode, ListFile(os.path.join(root, allow)), ListFile(os.path.join(root, block)))
+
+    def test_shipped_blocklist(self):
+        rules = self.rules()
+        self.assertEqual(rules.blocklist.get().errors, [])
+        for host in ("roblox.com", "www.roblox.com", "WWW.ROBLOX.COM.", "www.instagram.com",
+                     "vm.tiktok.com", "old.reddit.com", "x.com", "minecraft.net",
+                     "sessionserver.mojang.com", "store.steampowered.com", "poki.com",
+                     "142.250.1.1", "[2607:f8b0::1]", "bad host"):
+            self.assertFalse(rules.allows(host), host)
+        for host in ("classroom.google.com", "docs.google.com", "www.khanacademy.org",
+                     "en.wikipedia.org", "www.netflix.com.example.org", "notroblox.com", "fox.com"):
+            self.assertTrue(rules.allows(host), host)
+
+    def test_missing_blocklist_blocks_all_but_the_allowlist(self):
+        rules = self.rules(block="missing.txt")
+        self.assertFalse(rules.allows("en.wikipedia.org"))
+        self.assertTrue(rules.allows("classroom.google.com"))
+
+    def test_allowlist_wins_and_strict_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "allow")
+            with open(path, "w") as f:
+                f.write("education.minecraft.net\n203.0.113.9\n")
+            rules = self.rules(allow=path)
+            self.assertTrue(rules.allows("education.minecraft.net"))
+            self.assertTrue(rules.allows("203.0.113.9"))
+            self.assertFalse(rules.allows("www.minecraft.net"))
+        strict = self.rules("allowlist")
+        self.assertTrue(strict.allows("classroom.google.com"))
+        self.assertFalse(strict.allows("en.wikipedia.org"))
+
+    def test_leading_dot_covers_site_and_subdomains(self):
+        sites = SiteList.parse(".a.org\n.com\n.1.2.3.4")
+        self.assertEqual(len(sites.errors), 2)
+        self.assertTrue(sites.matches("a.org") and sites.matches("b.a.org"))
+        self.assertFalse(sites.matches("ba.org"))
 
 
 class ProxyTests(unittest.IsolatedAsyncioTestCase):
+    def allows(self, host):  # stands in for Rules
+        return self.allow.matches(host)
+
     async def asyncSetUp(self):
         self.unlocked = False
         self.refused = []
@@ -59,8 +104,8 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
         import webfilter.proxy as module
         self.saved, module.LOCKED_PORTS = module.LOCKED_PORTS, (self.port,)
         self.module = module
-        self.allow = Allowlist.parse("127.0.0.1")
-        self.proxy = Proxy(lambda: self.allow, lambda: self.unlocked, self.refused.append)
+        self.allow = SiteList.parse("127.0.0.1")
+        self.proxy = Proxy(self, lambda: self.unlocked, self.refused.append)
         self.server = await self.proxy.start(port=0)
         self.proxy_port = self.server.sockets[0].getsockname()[1]
 
@@ -142,7 +187,7 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_relock_closes_only_forbidden_connections(self):
         self.unlocked = True
-        self.allow = Allowlist.parse("localhost")
+        self.allow = SiteList.parse("localhost")
         kept_r, kept_w = await self.tunnel("localhost")
         cut_r, cut_w = await self.tunnel("127.0.0.1")
         self.proxy.close_forbidden()

@@ -38,3 +38,9 @@ class SetupTests(unittest.TestCase):
                     self.assertEqual(files.load_config(path)["max_unlock_minutes"], 240)
                 else:
                     self.assertRaises(ValueError, files.load_config, path)
+            with open(path, "w") as f:
+                f.write("{}")
+            self.assertEqual(files.load_config(path)["mode"], "blocklist")
+            with open(path, "w") as f:
+                f.write('{"mode": "off"}')
+            self.assertRaises(ValueError, files.load_config, path)
