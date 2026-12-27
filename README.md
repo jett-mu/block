@@ -1,0 +1,92 @@
+# Web filter for a child's Mac
+
+Only sites on the allowlist load. A 6-digit code from the parent's authenticator app unlocks everything for a chosen time. Everything runs on the laptop. Only an admin can change it.
+
+| | Locked (default) | Unlocked |
+|---|---|---|
+| Allowlisted sites | Load, on ports 80 and 443 | Load |
+| Everything else | Blocked on every port for the child's account | Works, including games and video calls |
+
+The unlock ends at the chosen time, or when the Mac restarts.
+
+## Before installing
+
+- The child's account must be **standard**, not admin. Only the parent should know the admin password.
+- Turn off the Guest account, and turn on FileVault.
+- Install Python 3 from [python.org](https://www.python.org/downloads/macos/). Homebrew's Python isn't used.
+- If a VPN or iCloud Private Relay is set up, turn it off.
+- Have the parent's phone ready, with an authenticator app.
+
+## Install
+
+Log in as the admin, copy this folder to that account, and open Terminal in it. Use the child's account name as shown by `ls /Users`:
+
+    ./install.sh --user CHILD --dry-run    # optional: only prints the steps
+    sudo ./install.sh --user CHILD
+
+It shows the QR code and recovery code **once**. The parent should do this part with nobody watching. Then restart and work through [CHECKLIST.md](CHECKLIST.md).
+
+Running the installer again updates the code and keeps the allowlist, settings and secret.
+
+## Unlocking
+
+Open <http://127.0.0.1:8081>, type the code, and choose **for** (minutes or hours) or **until** (a time).
+
+- Whoever types the code picks the length, up to the limit below. A code read out over the phone does not fix the length.
+- A new code during an unlock replaces the end time, so it can lengthen or shorten it.
+- Each code works once. After 5 wrong tries, no code works for 5 minutes.
+- The recovery code works in the same box, once. Afterwards, make new codes:
+
+      sudo /Library/WebFilter/bin/webfilter setup --reset
+
+## Changing the unlock limit
+
+    sudo nano /Library/WebFilter/etc/config.json
+
+`max_unlock_minutes` is the longest unlock (240 = 4 hours, at most 1440). `default_unlock_minutes` is what the page suggests. Then restart the Mac.
+
+## Adding sites
+
+See what was refused, then edit the list:
+
+    sudo cat /Library/WebFilter/logs/refused.log
+    sudo nano /Library/WebFilter/etc/allowlist.txt
+    /Library/WebFilter/bin/webfilter check
+
+Changes apply within seconds. `site.org` allows only that exact name. `*.site.org` allows its subdomains but not `site.org` itself. An exact IP address also works.
+
+Classroom attachments usually need more Google sites. The likely ones are in the file with a `#` in front; remove the `#` to allow them. So are Apple's update servers.
+
+The filter's proxy applies to **every account** on the Mac, including the parent's. The firewall rule applies only to the child's account.
+
+## Uninstall
+
+    sudo ./uninstall.sh
+
+This removes the filter, its account, secret, allowlist and logs, and restores the original proxy settings. If an original proxy needed a password, enter that again by hand.
+
+## Known ways around it
+
+- **Another device, or a phone hotspot with another device.** The filter covers only this Mac. A hotspot used *by* this Mac is still filtered.
+- **Starting from a USB drive, Recovery or Safe Mode.** Safe Mode doesn't start the filter: normal browsers fail because the proxy is missing, but an app that ignores the proxy would work. Apple silicon Macs with FileVault ask for a password for most of this. On an Intel Mac, set a firmware password.
+- **The admin password.** Anyone who has it can remove everything.
+- **Another account.** The firewall rule covers one account. Don't create other accounts for the child.
+- **Allowed sites.** Anything on an allowed site gets through, such as videos in Google Drive.
+- **Disguised connections.** The filter trusts the site name an app asks for and doesn't decrypt. Special software could ask for an allowed Google name and then reach another Google service on the same servers.
+- **DNS and ping.** Name lookups go through macOS itself, and ping isn't blocked. Special tunnelling software could carry slow traffic through them.
+- **Downloads made while unlocked** stay on the Mac.
+- **Guessing codes.** Each try has about a 3 in a million chance. A script guessing nonstop for months would have a real chance. Lockouts are listed in `/var/log/webfilter-service.log`, so many of them is a warning sign.
+- **The first seconds after startup**, before the firewall helper has started.
+- **A photo of the QR code**, or access to the parent's phone.
+
+## Troubleshooting
+
+- Nothing loads and the unlock page is down: `sudo tail /var/log/webfilter-service.log`. This is deliberate; if the filter stops, browsing stops.
+- Games or calls stay blocked while unlocked: `sudo tail /var/log/webfilter-helper.log`.
+- Correct codes are refused: check that the clocks on the phone and Mac are set automatically.
+
+## For developers
+
+    python3 -m unittest
+
+The tests change no system settings. `main.py` is the entry point. `webfilter/firewall.py` is the only part that keeps running as root.

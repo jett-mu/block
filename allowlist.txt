@@ -1,0 +1,23 @@
+# Sites that load while the filter is locked. One entry per line.
+#
+#   classroom.google.com   that exact site only
+#   *.gstatic.com          every subdomain of gstatic.com, but not gstatic.com itself
+#   203.0.113.10           one exact IP address
+#
+# Changes take effect within a few seconds. Lines starting with # are ignored.
+
+classroom.google.com
+accounts.google.com
+*.gstatic.com
+
+# Classroom attachments usually need these. Remove the # to allow one.
+# Note: Drive can also hold videos and other files that are not schoolwork.
+# docs.google.com
+# drive.google.com
+# *.googleusercontent.com
+# apis.google.com
+# fonts.googleapis.com
+
+# macOS updates and app checks:
+# *.apple.com
+# *.cdn-apple.com

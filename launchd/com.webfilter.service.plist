@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.webfilter.service</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Library/WebFilter/venv/bin/python</string>
+    <string>-I</string>
+    <string>/Library/WebFilter/app/main.py</string>
+    <string>service</string>
+  </array>
+  <key>UserName</key><string>_webfilter</string>
+  <key>GroupName</key><string>_webfilter</string>
+  <key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>8192</integer></dict>
+  <key>HardResourceLimits</key><dict><key>NumberOfFiles</key><integer>8192</integer></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>5</integer>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardErrorPath</key><string>/var/log/webfilter-service.log</string>
+</dict>
+</plist>
