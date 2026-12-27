@@ -81,7 +81,8 @@ async def serve():
     config = files.load_config()
     unlocker = Unlocker(files.SECRET, files.STATE, config["max_unlock_minutes"], log)
     rules = Rules(config["mode"], ListFile(files.ALLOWLIST, log), ListFile(files.BLOCKLIST, log))
-    proxy = Proxy(rules, unlocker.is_unlocked, RefusedLog(files.REFUSED_LOG))
+    proxy = Proxy(rules, unlocker.is_unlocked, RefusedLog(files.REFUSED_LOG),
+                  unlocker.site_override)
     link = HelperLink(files.SOCKET)
     wake = asyncio.Event()
     page = Page(unlocker, config["default_unlock_minutes"], wake.set, mode=config["mode"])

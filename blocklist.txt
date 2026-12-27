@@ -123,6 +123,7 @@
 .brawlstars.com
 .clashroyale.com
 .chess.com
+.chesscomfiles.com
 .lichess.org
 .geforcenow.com
 .now.gg
@@ -227,9 +228,17 @@
 .psiphon.ca
 .torproject.org
 
+# --- YouTube, all of it: Shorts can't be blocked separately
+.youtube.com
+.youtu.be
+.youtube-nocookie.com
+.youtubekids.com
+.googlevideo.com
+.ytimg.com
+.youtube.googleapis.com
+.youtubei.googleapis.com
+
 # --- Not blocked, because schools often use them. Remove the # to block one.
-# .youtube.com
-# .googlevideo.com
 # .whatsapp.com
 # .whatsapp.net
 # .spotify.com

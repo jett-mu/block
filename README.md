@@ -29,18 +29,34 @@ Log in as the admin, copy this folder to that account, and open Terminal in it. 
 
 It shows the QR code and recovery code **once**. The parent should do this part with nobody watching. Then restart and work through [CHECKLIST.md](CHECKLIST.md).
 
-Running the installer again updates the code and keeps the site lists, settings and secret.
+Running the installer again updates the code and keeps the site lists, settings and secret. To replace the site lists with this folder's newer ones, losing any edits made on the laptop:
+
+    sudo install -m 644 blocklist.txt allowlist.txt /Library/WebFilter/etc/
 
 ## Unlocking
 
 Open <http://127.0.0.1:8081>, type the code, and choose **for** (minutes or hours) or **until** (a time).
 
-- Whoever types the code picks the length, up to the limit below. A code read out over the phone does not fix the length.
+- Whoever types the code picks the length, up to the limit below. A code read out over the phone does not fix the length, or which sites are unlocked.
 - A new code during an unlock replaces the end time, so it can lengthen or shorten it.
 - Each code works once. After 5 wrong tries, no code works for 5 minutes.
 - The recovery code works in the same box, once. Afterwards, make new codes:
 
       sudo /Library/WebFilter/bin/webfilter setup --reset
+
+### Only some sites
+
+Click **Advanced** on the unlock page, or open <http://127.0.0.1:8081/advanced>. With a code, you can **unblock** or **block** up to 10 sites for a while and leave everything else as it is.
+
+- Unblocking works for websites. Game apps, such as Roblox and Minecraft, need the full unlock.
+- Unblocks end at a restart. Blocks don't, so restarting isn't a way out of one.
+- A later full unlock also lifts these blocks.
+- A block made during a full unlock covers browsers, but an app that ignores the proxy could still reach the site.
+- To block a site for good, add it to `blocklist.txt` instead.
+
+### Locking early
+
+**Lock everything now**, on both pages, ends every unlock at once. It needs no code. Sites on the blocklist are blocked again, and temporary blocks stay.
 
 ## Changing the unlock limit
 
@@ -63,7 +79,9 @@ The first command shows what was refused. Changes apply within seconds. In both 
 - `site.org` means only that exact name.
 - `*.site.org` means everything under it, but not `site.org` itself.
 
-YouTube, WhatsApp and Spotify are in the blocklist but switched off with a `#`, because schools often use them. Remove the `#` to block one. Addresses typed as bare IP numbers are refused unless they are on the allowlist.
+All of YouTube is blocked. Shorts can't be blocked alone, because the filter sees only the site name and not the page. This also stops YouTube videos inside Classroom, and may stop video previews in Google Drive.
+
+WhatsApp and Spotify are in the blocklist but switched off with a `#`. Remove the `#` to block one. Addresses typed as bare IP numbers are refused unless they are on the allowlist.
 
 A blocklist can't cover every game or non-educational site. For adult sites, also set the Mac's DNS servers to a family filter such as Cloudflare's `1.1.1.3` and `1.0.0.3`, in System Settings > Network > Wi-Fi > Details > DNS. That filter stays on during an unlock.
 

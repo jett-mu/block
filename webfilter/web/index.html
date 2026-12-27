@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Web filter</title>
+<link rel="stylesheet" href="/style.css">
+<main>
+  <h1 id="state" aria-live="polite">Checking…</h1>
+  <p id="detail"></p>
+  <ul id="active"></ul>
+  <form id="form">
+    <div class="field">
+      <label for="code">Unlock code</label>
+      <input id="code" class="wide" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required autofocus>
+      <small>The 6-digit code from the authenticator app, or the recovery code</small>
+    </div>
+    <fieldset>
+      <legend>Unlock everything</legend>
+      <div class="row">
+        <input type="radio" name="mode" id="for" value="for" checked>
+        <label for="for">for</label>
+        <input id="amount" type="number" min="1" step="1" aria-label="Length">
+        <select id="unit" aria-label="Unit"><option value="1">minutes</option><option value="60">hours</option></select>
+      </div>
+      <div class="row">
+        <input type="radio" name="mode" id="until" value="until">
+        <label for="until">until</label>
+        <input id="time" type="time" aria-label="End time">
+      </div>
+      <small id="limit"></small>
+    </fieldset>
+    <button id="submit">Unlock</button>
+    <p id="message" role="alert"></p>
+  </form>
+  <a href="/advanced">Advanced: choose only some sites</a>
+  <button id="lock" type="button" disabled>Lock everything now</button>
+  <small>Ends every unlock. No code needed.</small>
+</main>
+<script src="/page.js"></script>
+</html>

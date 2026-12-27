@@ -14,6 +14,9 @@ classroom.google.com
 accounts.google.com
 *.gstatic.com
 
+# Google sign-in passes through this address. It has no videos.
+accounts.youtube.com
+
 # Classroom attachments usually need these. Remove the # to allow one.
 # Note: Drive can also hold videos and other files that are not schoolwork.
 # docs.google.com

@@ -1,7 +1,8 @@
 """Code checking, lockout and the unlock timer.
 
 The unlock itself lives only in memory, so a restart always locks. Used codes,
-wrong tries and lockouts are saved, so a restart does not clear them.
+wrong tries, lockouts and temporary site blocks are saved, so a restart does not
+clear them.
 """
 import base64
 import datetime
@@ -10,12 +11,14 @@ import json
 import re
 import time
 
+from . import sites as site_names
 from . import totp
 from .files import write_atomic
 
 MAX_TRIES = 5
 LOCKOUT_SECONDS = 300
-EMPTY_STATE = {"last_step": -1, "failures": 0, "locked_until": 0, "used_recovery": ""}
+EMPTY_STATE = {"last_step": -1, "failures": 0, "locked_until": 0, "used_recovery": "",
+               "blocks": {}}
 
 
 class Refused(Exception):
@@ -39,27 +42,51 @@ class Unlocker:
         self.max_minutes, self.log = max_minutes, log
         self.clock, self.monotonic = clock, monotonic
         self._end = None  # (wall-clock end, monotonic end)
+        self._unblocked = {}  # domain -> the same kind of pair
+        self._blocked = {}  # domain -> wall-clock end; also in the state file
+        try:
+            self._blocked = self._load_state()["blocks"]
+        except (OSError, ValueError) as error:
+            log("state file unreadable: " + type(error).__name__)
 
     # --- timer ---
     def remaining(self):
         """Seconds left. Uses both clocks: monotonic pauses during sleep, and
         the wall clock can be changed, so whichever ends first wins."""
-        if self._end is None:
-            return 0
-        left = min(self._end[0] - self.clock(), self._end[1] - self.monotonic())
-        if left <= 0:
+        left = self._left(self._end)
+        if not left:
             self._end = None
-            return 0
         return left
+
+    def _left(self, end):
+        if end is None:
+            return 0
+        return max(0, min(end[0] - self.clock(), end[1] - self.monotonic()))
 
     def is_unlocked(self):
         return self.remaining() > 0
 
-    def lockout_remaining(self):
-        try:
-            return self._lockout(self._load_state())
-        except (OSError, ValueError):
-            return 0
+    def site_changes(self):
+        """Current temporary changes: (unblocked, blocked), as domain -> seconds left."""
+        self._unblocked = {d: e for d, e in self._unblocked.items() if self._left(e)}
+        now = self.clock()
+        self._blocked = {d: e for d, e in self._blocked.items() if e > now}
+        return ({d: self._left(e) for d, e in self._unblocked.items()},
+                {d: e - now for d, e in self._blocked.items()})
+
+    def site_override(self, host):
+        """True if host is temporarily unblocked, False if blocked, else None.
+        The most specific domain wins."""
+        unblocked, blocked = self.site_changes()
+        matches = [(len(d), True) for d in unblocked if site_names.covers(d, host)]
+        matches += [(len(d), False) for d in blocked if site_names.covers(d, host)]
+        return min(matches, key=lambda m: (-m[0], m[1]))[1] if matches else None
+
+    def lock(self):
+        """End every unlock. Needs no code, because it only makes things stricter;
+        so it leaves temporary blocks in place."""
+        self._end = None
+        self._unblocked = {}
 
     def _lockout(self, state):
         return max(0, min(LOCKOUT_SECONDS, state["locked_until"] - self.clock()))
@@ -89,9 +116,39 @@ class Unlocker:
 
     # --- codes ---
     def unlock(self, code, minutes=None, until=None):
-        """Check code and start the unlock, or raise Refused."""
-        # Check the length first, so a typo there doesn't use up a good code.
+        """Check code and unlock everything, or raise Refused."""
         seconds = self.seconds_requested(minutes, until)
+        self._use_code(code, lambda state: state.update(blocks={}))
+        self._blocked = {}
+        self._end = (self.clock() + seconds, self.monotonic() + seconds)
+
+    def change_sites(self, code, action, entries, minutes=None, until=None):
+        """Check code, then unblock or block only the given sites for a while."""
+        if action not in ("unblock", "block"):
+            raise Refused("Choose Unblock or Block.")
+        try:
+            domains = site_names.expand(entries)
+        except ValueError as error:
+            raise Refused(str(error))
+        seconds = self.seconds_requested(minutes, until)
+
+        def without(current):  # the newest change replaces older ones it covers
+            return {d: e for d, e in current.items()
+                    if not any(site_names.covers(new, d) for new in domains)}
+        self.site_changes()  # forget expired entries
+        blocked = without(self._blocked)
+        if action == "block":
+            blocked.update(dict.fromkeys(domains, self.clock() + seconds))
+        self._use_code(code, lambda state: state.update(blocks=blocked))
+        self._blocked = blocked
+        self._unblocked = without(self._unblocked)
+        if action == "unblock":
+            end = (self.clock() + seconds, self.monotonic() + seconds)
+            self._unblocked.update(dict.fromkeys(domains, end))
+
+    def _use_code(self, code, change):
+        """Use up code and save change(state) with it, or raise Refused. Callers check
+        everything else first, so a typo there doesn't use up a good code."""
         if not isinstance(code, str) or len(code) > 64:
             raise Refused("Enter the 6-digit code.")
         try:
@@ -103,6 +160,8 @@ class Unlocker:
             with open(self.secret_path, encoding="utf-8") as handle:
                 stored = json.load(handle)
             problem = self._check(code, stored, state)
+            if problem is None:
+                change(state)
             # Save before unlocking: if this fails, the code could be reused.
             write_atomic(self.state_path, json.dumps(state))
         except (OSError, ValueError, KeyError, TypeError) as error:
@@ -110,7 +169,6 @@ class Unlocker:
             raise Refused("The filter can't check codes right now. Ask an admin to look at it.")
         if problem:
             raise Refused(problem)
-        self._end = (self.clock() + seconds, self.monotonic() + seconds)
 
     def _check(self, code, stored, state):
         """Update state for this try. Return an error message, or None if valid."""
@@ -149,8 +207,12 @@ class Unlocker:
             with open(self.state_path, encoding="utf-8") as handle:
                 state = json.load(handle)
         except FileNotFoundError:
-            return dict(EMPTY_STATE)
+            return dict(EMPTY_STATE, blocks={})
+        if isinstance(state, dict):
+            state.setdefault("blocks", {})  # files from before site blocks existed
         if not isinstance(state, dict) or set(state) != set(EMPTY_STATE) or any(
-                type(state[k]) not in (int, float) for k in ("last_step", "failures", "locked_until")):
+                type(state[k]) not in (int, float) for k in ("last_step", "failures", "locked_until")
+                ) or not isinstance(state["blocks"], dict) or any(
+                type(end) not in (int, float) for end in state["blocks"].values()):
             raise ValueError("bad state file")
         return state

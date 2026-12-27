@@ -83,9 +83,10 @@ run install -d -o root -g $ACCOUNT -m 750 $ROOT/secret $ROOT/run
 run install -d -o $ACCOUNT -g $ACCOUNT -m 700 $ROOT/state
 run install -d -o $ACCOUNT -g $ACCOUNT -m 750 $ROOT/logs
 run rm -rf $ROOT/app $ROOT/venv
-run install -d -o root -g wheel -m 755 $ROOT/app $ROOT/app/webfilter
+run install -d -o root -g wheel -m 755 $ROOT/app $ROOT/app/webfilter $ROOT/app/webfilter/web
 run install -o root -g wheel -m 644 main.py $ROOT/app/
-run install -o root -g wheel -m 644 webfilter/*.py webfilter/page.html $ROOT/app/webfilter/
+run install -o root -g wheel -m 644 webfilter/*.py $ROOT/app/webfilter/
+run install -o root -g wheel -m 644 webfilter/web/* $ROOT/app/webfilter/web/
 run install -o root -g wheel -m 755 webfilter.sh $ROOT/bin/webfilter
 for list in allowlist.txt blocklist.txt; do
   [ -e $ROOT/etc/$list ] || run install -o root -g wheel -m 644 $list $ROOT/etc/

@@ -30,7 +30,8 @@ class AllowlistTests(unittest.TestCase):
         path = os.path.join(os.path.dirname(__file__), "..", "allowlist.txt")
         a = ListFile(path).get()
         self.assertEqual(a.errors, [])
-        self.assertEqual(a.exact, {"classroom.google.com", "accounts.google.com"})
+        self.assertEqual(a.exact, {"classroom.google.com", "accounts.google.com",
+                                   "accounts.youtube.com"})
         self.assertEqual(a.wildcards, {"gstatic.com"})
 
     def test_reload_and_missing_file_allows_nothing(self):
@@ -59,9 +60,11 @@ class BlocklistTests(unittest.TestCase):
         for host in ("roblox.com", "www.roblox.com", "WWW.ROBLOX.COM.", "www.instagram.com",
                      "vm.tiktok.com", "old.reddit.com", "x.com", "minecraft.net",
                      "sessionserver.mojang.com", "store.steampowered.com", "poki.com",
+                     "www.chess.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+                     "rr1---sn-abc.googlevideo.com",
                      "142.250.1.1", "[2607:f8b0::1]", "bad host"):
             self.assertFalse(rules.allows(host), host)
-        for host in ("classroom.google.com", "docs.google.com", "www.khanacademy.org",
+        for host in ("classroom.google.com", "accounts.youtube.com", "docs.google.com", "www.khanacademy.org",
                      "en.wikipedia.org", "www.netflix.com.example.org", "notroblox.com", "fox.com"):
             self.assertTrue(rules.allows(host), host)
 
@@ -150,6 +153,15 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
     async def test_connect_refused_and_logged(self):
         self.assertIn(b" 403 ", await self.ask("CONNECT evil.com:443 HTTP/1.1\r\n\r\n"))
         self.assertEqual(self.refused, ["evil.com"])
+
+    async def test_site_overrides(self):
+        answer = {"a.org": True, "b.org": False}
+        self.proxy.site_override = answer.get
+        self.assertTrue(self.proxy.permitted("a.org", self.port))
+        self.assertFalse(self.proxy.permitted("a.org", 22))
+        self.unlocked = True
+        self.assertFalse(self.proxy.permitted("b.org", self.port))
+        self.assertTrue(self.proxy.permitted("c.org", 22))
 
     async def test_other_ports_refused_when_locked(self):
         self.assertIn(b" 403 ", await self.ask("CONNECT 127.0.0.1:22 HTTP/1.1\r\n\r\n"))

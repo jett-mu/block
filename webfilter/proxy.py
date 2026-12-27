@@ -31,16 +31,20 @@ def split_host_port(value, default=None):
 
 
 class Proxy:
-    def __init__(self, rules, is_unlocked, log_refused):
+    def __init__(self, rules, is_unlocked, log_refused, site_override=lambda host: None):
         self.rules = rules
         self.is_unlocked = is_unlocked
         self.log_refused = log_refused
+        self.site_override = site_override
         self.connections = {}  # task -> (host, port)
 
     def permitted(self, host, port):
+        override = self.site_override(host)
+        if override is False:
+            return False
         if self.is_unlocked():
             return True
-        return port in LOCKED_PORTS and self.rules.allows(host)
+        return port in LOCKED_PORTS and (override is True or self.rules.allows(host))
 
     def close_forbidden(self):
         """Drop every open connection the current rules would refuse."""

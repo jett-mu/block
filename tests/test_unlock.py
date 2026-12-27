@@ -146,3 +146,58 @@ class UnlockTests(unittest.TestCase):
         os.unlink(self.path("secret"))
         self.assertRaises(Refused, self.u.unlock, self.code(), minutes=1)
         self.assertFalse(self.u.is_unlocked())
+
+    # --- only some sites ---
+    def test_unblock_only_some_sites_then_expire(self):
+        self.u.change_sites(self.code(), "unblock", ["YouTube", "https://www.lichess.org/tv"], minutes=10)
+        self.assertFalse(self.u.is_unlocked())
+        for host in ("www.youtube.com", "r1.googlevideo.com", "lichess.org"):
+            self.assertIs(self.u.site_override(host), True, host)
+        self.assertIsNone(self.u.site_override("roblox.com"))
+        self.assertIsNone(self.u.site_override("notlichess.org"))
+        self.advance(600)
+        self.assertIsNone(self.u.site_override("www.youtube.com"))
+
+    def test_lock_needs_no_code_and_keeps_blocks(self):
+        self.u.unlock(self.code(-1), minutes=60)
+        self.u.change_sites(self.code(), "unblock", ["reddit.com"], minutes=60)
+        self.u.change_sites(self.code(1), "block", ["example.com"], minutes=60)
+        self.u.lock()
+        self.assertFalse(self.u.is_unlocked())
+        self.assertIsNone(self.u.site_override("reddit.com"))
+        self.assertIs(self.u.site_override("example.com"), False)
+
+    def test_blocks_survive_restart_but_unblocks_do_not(self):
+        self.u.change_sites(self.code(-1), "block", ["example.com"], minutes=60)
+        self.u.change_sites(self.code(), "unblock", ["reddit.com"], minutes=60)
+        restarted = self.make()
+        self.assertIs(restarted.site_override("a.example.com"), False)
+        self.assertIsNone(restarted.site_override("reddit.com"))
+        self.advance(3600)
+        self.assertIsNone(restarted.site_override("example.com"))
+
+    def test_newest_and_most_specific_change_wins(self):
+        self.u.change_sites(self.code(-1), "block", ["example.com"], minutes=60)
+        self.u.change_sites(self.code(), "unblock", ["a.example.com"], minutes=60)
+        self.assertIs(self.u.site_override("a.example.com"), True)
+        self.assertIs(self.u.site_override("b.example.com"), False)
+        self.u.change_sites(self.code(1), "block", ["example.com"], minutes=60)
+        self.assertIs(self.u.site_override("a.example.com"), False)
+        self.advance(60)
+        self.u.unlock(self.code(), minutes=5)  # a full unlock lifts blocks
+        self.assertIsNone(self.u.site_override("a.example.com"))
+        self.assertIsNone(self.make().site_override("a.example.com"))
+
+    def test_bad_site_requests_do_not_use_the_code(self):
+        for action, sites in (("unblock", []), ("unblock", None), ("unblock", ["com"]),
+                              ("unblock", ["*.com"]), ("unblock", ["a b"]), ("unblock", [5]),
+                              ("other", ["a.org"]), ("unblock", ["s%d.org" % i for i in range(11)])):
+            self.assertRaises(Refused, self.u.change_sites, self.code(), action, sites, minutes=5)
+        self.assertRaises(Refused, self.u.change_sites, self.wrong(), "unblock", ["a.org"], minutes=5)
+        self.assertIsNone(self.u.site_override("a.org"))
+        self.u.change_sites(self.code(), "unblock", ["a.org"], minutes=5)
+
+    def test_state_file_from_first_version(self):
+        with open(self.path("state"), "w") as f:
+            json.dump({"last_step": -1, "failures": 0, "locked_until": 0, "used_recovery": ""}, f)
+        self.make().unlock(self.code(), minutes=5)
