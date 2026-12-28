@@ -184,6 +184,26 @@ class SysProxyTests(unittest.TestCase):
         self.assertEqual(net.state["USB LAN"]["webproxy"]["server"], "127.0.0.1")
 
 
+class StubbornServiceTests(unittest.TestCase):
+    def test_service_that_ignores_settings_is_not_rewritten_forever(self):
+        net, sets = FakeNetwork(), []
+
+        def stubborn(args):
+            if args[1].startswith("-set") and args[2] == "Wi-Fi":
+                sets.append(args)
+                return ""
+            return net(args)
+        with tempfile.TemporaryDirectory() as d:
+            path, settled = os.path.join(d, "backup"), {}
+            sysproxy.apply(stubborn, path, settled)
+            first = len(sets)
+            sysproxy.apply(stubborn, path, settled)
+            self.assertEqual(len(sets), first)
+            net.state["Wi-Fi"]["discovery"] = True  # a real change is still acted on
+            sysproxy.apply(stubborn, path, settled)
+            self.assertGreater(len(sets), first)
+
+
 class LogTests(unittest.TestCase):
     def test_repeats_are_limited(self):
         with tempfile.TemporaryDirectory() as d:

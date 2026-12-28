@@ -90,9 +90,13 @@ def is_filtered(settings):
             and settings["bypass"] == BYPASS)
 
 
-def apply(run=run, path=files.PROXY_BACKUP):
+def apply(run=run, path=files.PROXY_BACKUP, settled=None):
     """Point every network service at the filter, saving each one's settings first.
-    Services that are already right are left alone; one failure doesn't stop the rest."""
+    Services that are already right are left alone; one failure doesn't stop the rest.
+
+    settled, a dict kept between calls, remembers how each service looked after we
+    set it. One that won't take a setting is then not rewritten on every call, which
+    would keep interrupting the network."""
     backup, errors = _load(path), []
     for service in services(run):
         try:
@@ -100,8 +104,10 @@ def apply(run=run, path=files.PROXY_BACKUP):
             if service not in backup:
                 backup[service] = current
                 files.write_atomic(path, json.dumps(backup, indent=1))
-            if not is_filtered(current):
+            if not is_filtered(current) and (settled is None or settled.get(service) != current):
                 set_filter(service, run)
+                if settled is not None:
+                    settled[service] = read(service, run)
         except OSError as error:
             errors.append("%s: %s" % (service, error))
     if errors:

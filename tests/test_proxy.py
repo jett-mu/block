@@ -1,7 +1,10 @@
 import asyncio
 import os
+import socket
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 from webfilter.allowlist import ListFile, Rules, SiteList
 from webfilter.proxy import Proxy
@@ -154,6 +157,25 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
     async def test_connect_refused_and_logged(self):
         self.assertIn(b" 403 ", await self.ask("CONNECT evil.com:443 HTTP/1.1\r\n\r\n"))
         self.assertEqual(self.refused, ["evil.com"])
+
+    async def test_stuck_lookups_do_not_hold_up_other_sites(self):
+        self.unlocked = True
+        real = socket.getaddrinfo
+
+        def lookup(host, *args, **kwargs):
+            if str(host).startswith("stuck"):
+                time.sleep(1.5)
+                raise socket.gaierror(8, "not found")
+            return real(host, *args, **kwargs)
+        with mock.patch("socket.getaddrinfo", lookup):
+            stuck = [asyncio.ensure_future(self.ask("CONNECT stuck%d.org:443 HTTP/1.1\r\n\r\n" % i))
+                     for i in range(60)]
+            await asyncio.sleep(0.3)
+            started = time.monotonic()
+            _, writer = await self.tunnel("localhost")
+            self.assertLess(time.monotonic() - started, 0.8)
+            writer.close()
+            await asyncio.gather(*stuck)
 
     async def test_site_overrides(self):
         answer = {"a.org": True, "b.org": False}

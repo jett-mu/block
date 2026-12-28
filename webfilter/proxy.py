@@ -1,5 +1,6 @@
 """Filtering HTTP proxy. HTTPS is filtered by CONNECT hostname and never decrypted."""
 import asyncio
+import concurrent.futures
 import re
 
 from .allowlist import normalize_host
@@ -7,6 +8,7 @@ from .httputil import MAX_HEAD, BadRequest, content_length, read_head, response
 
 LOCKED_PORTS = (80, 443)
 CONNECT_TIMEOUT = 20
+LOOKUP_THREADS = 128
 HALF_CLOSED_TIMEOUT = 300
 CHUNK = 64 * 1024
 _HOP = {"connection", "proxy-connection", "keep-alive", "proxy-authorization",
@@ -53,6 +55,10 @@ class Proxy:
                 task.cancel()
 
     async def start(self, host="127.0.0.1", port=8080):
+        # Name lookups each hold a thread. The default pool is so small that a few
+        # stuck lookups would make every other site wait.
+        asyncio.get_running_loop().set_default_executor(
+            concurrent.futures.ThreadPoolExecutor(LOOKUP_THREADS, "lookup"))
         return await asyncio.start_server(self.handle, host, port, limit=MAX_HEAD)
 
     async def handle(self, reader, writer):

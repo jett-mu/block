@@ -189,11 +189,11 @@ def main():
 def watch_proxy():
     """Keep the system proxy set, including on network adapters added later.
     Runs in its own thread so a slow networksetup can't delay a relock."""
-    last = None
+    last, settled = None, {}
     while True:
         problem = None
         try:
-            sysproxy.apply()
+            sysproxy.apply(settled=settled)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             problem = str(error)
             if problem != last:
