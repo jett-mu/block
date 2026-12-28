@@ -31,8 +31,8 @@ class AllowlistTests(unittest.TestCase):
         a = ListFile(path).get()
         self.assertEqual(a.errors, [])
         self.assertEqual(a.exact, {"classroom.google.com", "accounts.google.com",
-                                   "accounts.youtube.com"})
-        self.assertEqual(a.wildcards, {"gstatic.com"})
+                                   "accounts.youtube.com", "spotify.com", "scdn.co", "spotifycdn.com"})
+        self.assertEqual(a.wildcards, {"gstatic.com", "spotify.com", "scdn.co", "spotifycdn.com"})
 
     def test_reload_and_missing_file_allows_nothing(self):
         with tempfile.TemporaryDirectory() as d:
@@ -64,7 +64,8 @@ class BlocklistTests(unittest.TestCase):
                      "rr1---sn-abc.googlevideo.com",
                      "142.250.1.1", "[2607:f8b0::1]", "bad host"):
             self.assertFalse(rules.allows(host), host)
-        for host in ("classroom.google.com", "accounts.youtube.com", "docs.google.com", "www.khanacademy.org",
+        for host in ("classroom.google.com", "accounts.youtube.com", "open.spotify.com",
+                     "docs.google.com", "www.khanacademy.org",
                      "en.wikipedia.org", "www.netflix.com.example.org", "notroblox.com", "fox.com"):
             self.assertTrue(rules.allows(host), host)
 

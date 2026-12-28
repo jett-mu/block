@@ -241,4 +241,3 @@
 # --- Not blocked, because schools often use them. Remove the # to block one.
 # .whatsapp.com
 # .whatsapp.net
-# .spotify.com

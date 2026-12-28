@@ -81,7 +81,7 @@ The first command shows what was refused. Changes apply within seconds. In both 
 
 All of YouTube is blocked. Shorts can't be blocked alone, because the filter sees only the site name and not the page. This also stops YouTube videos inside Classroom, and may stop video previews in Google Drive.
 
-WhatsApp and Spotify are in the blocklist but switched off with a `#`. Remove the `#` to block one. Addresses typed as bare IP numbers are refused unless they are on the allowlist.
+WhatsApp is in the blocklist but switched off with a `#`. Remove the `#` to block it. Spotify is on the allowlist, so it always loads. Addresses typed as bare IP numbers are refused unless they are on the allowlist.
 
 A blocklist can't cover every game or non-educational site. For adult sites, also set the Mac's DNS servers to a family filter such as Cloudflare's `1.1.1.3` and `1.0.0.3`, in System Settings > Network > Wi-Fi > Details > DNS. That filter stays on during an unlock.
 

@@ -17,6 +17,11 @@ accounts.google.com
 # Google sign-in passes through this address. It has no videos.
 accounts.youtube.com
 
+# Spotify, with its images and audio
+.spotify.com
+.scdn.co
+.spotifycdn.com
+
 # Classroom attachments usually need these. Remove the # to allow one.
 # Note: Drive can also hold videos and other files that are not schoolwork.
 # docs.google.com
